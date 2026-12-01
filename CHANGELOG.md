@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.3.0] - 2026-12-01
+
+### Fixed
+- **Empty GizmoSQL nodes are removed again.** The NodePools set no `expireAfter`, so Karpenter's
+  default of 720h expired every node after 30 days. GizmoSQL pods carry `karpenter.sh/do-not-disrupt`
+  behind PDBs that allow no disruption, so an expired node never finished draining and stayed
+  "deleting" for good, and a deleting node uses up the pool's disruption budget (default `nodes: 10%`,
+  one node on a small pool). The pool then removed no other node, not even empty ones: scheduled
+  scale-up nodes stayed up for days after the pods left. Every pool now sets `expireAfter: Never`; nodes
+  are replaced when their pods move. Applying this changes the NodePool's hash, so Karpenter marks
+  existing nodes drifted: empty ones are removed, ones running GizmoSQL pods stay (do-not-disrupt) until
+  their pods move. Nodes that had already expired stay deleting until their pods are restarted.
+
 ## [v0.2.0] - 2026-10-07
 
 ### Fixed

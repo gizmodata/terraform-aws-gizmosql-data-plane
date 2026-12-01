@@ -11,6 +11,12 @@ spec:
         gizmodata.com/workload: gizmosql
         gizmodata.com/tenant: {{ $tenant }}
     spec:
+      # GizmoSQL pods carry karpenter.sh/do-not-disrupt (and 0-disruption PDBs), so an expired
+      # node can never drain: with Karpenter's default expireAfter (720h) it sat "deleting"
+      # forever, and a deleting node uses up the pool's disruption budget (default nodes: 10%),
+      # so the pool stopped removing even EMPTY nodes (2026-12-01). Nodes are
+      # replaced when their pods move instead. Never add a terminationGracePeriod to force it.
+      expireAfter: Never
       nodeClassRef:
         group: karpenter.k8s.aws
         kind: EC2NodeClass
@@ -71,6 +77,8 @@ spec:
         gizmodata.com/tenant: {{ .tenant }}
         gizmodata.com/compute: shared
     spec:
+      # See the tenant pools above.
+      expireAfter: Never
       nodeClassRef:
         group: karpenter.k8s.aws
         kind: EC2NodeClass
