@@ -63,5 +63,13 @@ for values in ("by-id-shared-compute.yaml", "by-tag-on-demand.yaml"):
             assert "kmsKeyId" not in ebs, "kmsKeyId is pruned by the API server; the field is kmsKeyID"
         assert volumes["/dev/xvda"]["volumeSize"] == "4Gi" and volumes["/dev/xvdb"]["volumeSize"] == "100Gi"
 
+# Every pool's nodes never expire: an expired node with do-not-disrupt GizmoSQL pods drains
+# forever and blocks the pool from removing empty nodes.
+for values in ("by-id-shared-compute.yaml", "by-tag-on-demand.yaml"):
+    for name, pool in by(render(here / values), "NodePool").items():
+        spec = pool["template"]["spec"]
+        assert spec.get("expireAfter") == "Never", (name, spec.get("expireAfter"))
+        assert "terminationGracePeriod" not in spec, name
+
 print("node-pools chart checks passed")
 sys.exit(0)
